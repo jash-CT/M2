@@ -1,0 +1,24 @@
+{
+  "name": "healthcare-coordination-system",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Healthcare coordination: patient intake, EHR, referrals, scheduling, billing, clinical reporting",
+  "scripts": {
+    "backend:install": "cd backend && npm install",
+    "backend:build": "cd backend && npm run build",
+    "backend:start": "cd backend && npm run start",
+    "backend:dev": "cd backend && npm run start:dev",
+    "backend:migration:run": "cd backend && npm run migration:run",
+    "frontend:install": "cd frontend && npm install",
+    "frontend:build": "cd frontend && npm run build",
+    "frontend:dev": "cd frontend && npm run dev",
+    "install:all": "npm run backend:install && npm run frontend:install",
+    "dev": "concurrently \"npm run backend:dev\" \"npm run frontend:dev\""
+  },
+  "devDependencies": {
+    "concurrently": "^8.2.2"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

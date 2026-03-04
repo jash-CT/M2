@@ -1,0 +1,48 @@
+.page {
+  max-width: 1200px;
+}
+
+.title {
+  margin: 0 0 1.5rem;
+  font-size: 1.5rem;
+  font-weight: 700;
+}
+
+.loading,
+.error {
+  padding: 2rem;
+  color: var(--text-muted);
+}
+
+.error {
+  color: var(--error);
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 1rem;
+}
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 1.25rem;
+}
+
+.card h2 {
+  margin: 0 0 0.75rem;
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.card p {
+  margin: 0.35rem 0;
+  font-size: 0.9rem;
+}
+
+.card strong {
+  color: var(--text);
+}
