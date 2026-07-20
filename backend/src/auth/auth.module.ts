@@ -15,9 +15,18 @@ import { JwtStrategy } from './jwt.strategy';
     JwtModule.registerAsync({
       imports: [ConfigModule],
       useFactory: (config: ConfigService) => ({
-        secret: config.get('JWT_SECRET') || 'change-me-in-production',
+        const jwtSecret = config.get('JWT_SECRET');
+        if (!jwtSecret) {
+          throw new Error(
+            'FATAL: JWT_SECRET environment variable must be set. ' +
+            'Generate a cryptographically secure random secret (minimum 256 bits) and configure it in production environment variables.'
+          );
+       }
+       return {
+         secret: jwtSecret,
         signOptions: { expiresIn: config.get('JWT_EXPIRES_IN') || '8h' },
-      }),
+       };
+     },
       inject: [ConfigService],
     }),
   ],
