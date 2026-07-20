@@ -13,18 +13,17 @@ const STORAGE_KEY = 'healthcare_coordination_token';
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [token, setTokenState] = useState<string | null>(() => localStorage.getItem(STORAGE_KEY));
-
+  const [token, setTokenState] = useState<string | null>(null);
   const setToken = useCallback((t: string | null) => {
     setTokenState(t);
     if (t) localStorage.setItem(STORAGE_KEY, t);
-    else localStorage.removeItem(STORAGE_KEY);
-  }, []);
 
   const login = useCallback(
     async (email: string, password: string) => {
       const res = await fetch('/api/auth/login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
         body: JSON.stringify({ email, password }),
       });
       if (!res.ok) {
