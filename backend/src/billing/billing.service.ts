@@ -1,4 +1,5 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
+import { ForbiddenException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { Claim, ClaimStatus } from './entities/claim.entity';
@@ -38,8 +39,15 @@ export class BillingService {
   }
 
   async updateClaim(id: string, dto: UpdateClaimDto, userId: string, ip: string, userAgent?: string) {
-    const claim = await this.claimRepo.findOne({ where: { id } });
+    const claim = await this.claimRepo.findOne({
+      where: { id },
+      relations: ['patient']
+    });
     if (!claim) throw new NotFoundException('Claim not found');
+    if (claim.patient?.userId !== userId) {
+      throw new ForbiddenException('Unauthorized access to claim');
+    }
+
     Object.assign(claim, dto);
     const saved = await this.claimRepo.save(claim);
     await this.audit.log({
