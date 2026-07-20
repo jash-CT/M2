@@ -40,7 +40,13 @@ export class BillingService {
   async updateClaim(id: string, dto: UpdateClaimDto, userId: string, ip: string, userAgent?: string) {
     const claim = await this.claimRepo.findOne({ where: { id } });
     if (!claim) throw new NotFoundException('Claim not found');
-    Object.assign(claim, dto);
+    // Explicit field assignment to prevent mass assignment vulnerability
+    if (dto.patientId !== undefined) claim.patientId = dto.patientId;
+    if (dto.providerId !== undefined) claim.providerId = dto.providerId;
+    if (dto.status !== undefined) claim.status = dto.status;
+    if (dto.amount !== undefined) claim.amount = String(dto.amount);
+    if (dto.dateOfService !== undefined) claim.dateOfService = new Date(dto.dateOfService);
+    if (dto.description !== undefined) claim.description = dto.description;
     const saved = await this.claimRepo.save(claim);
     await this.audit.log({
       userId,
