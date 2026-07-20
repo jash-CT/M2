@@ -68,6 +68,12 @@ export class SchedulingService {
 
   async update(id: string, dto: UpdateAppointmentDto, userId: string, ip: string, userAgent?: string) {
     const apt = await this.findOne(id);
+
+    // Validate state transition if status is being changed
+    if (dto.status && dto.status !== apt.status) {
+      this.validateStateTransition(apt.status, dto.status);
+    }
+
     if (dto.startAt != null || dto.endAt != null) {
       const start = dto.startAt ? new Date(dto.startAt) : apt.startAt;
       const end = dto.endAt ? new Date(dto.endAt) : apt.endAt;
@@ -76,11 +82,54 @@ export class SchedulingService {
     Object.assign(apt, dto);
     const saved = await this.repo.save(apt);
     await this.audit.log({
+       const auditEntry: any = {
       userId,
       action: 'appointment.update',
       resource: 'appointment',
       resourceId: id,
       ipAddress: ip,
+     };
+     if (dto.status) {
+       auditEntry.metadata = {
+         previousStatus: apt.status,
+         newStatus: dto.status,
+       };
+     }
+     await this.audit.log(auditEntry);
+     return saved;
+   }
+
+   private validateStateTransition(currentStatus: string, newStatus: string): void {
+     // Define allowed state transitions
+     const allowedTransitions: {[key: string]: string[]} = {
+       scheduled: ['confirmed', 'cancelled', 'no_show'],
+       confirmed: ['checked_in', 'cancelled', 'no_show'],
+       checked_in: ['in_progress', 'no_show'],
+       in_progress: ['completed'],
+       completed: [], // Terminal state
+       cancelled: [], // Terminal state
+       no_show: [], // Terminal state
+     };
+
+     // Allow same state (no-op)
+     if (currentStatus === newStatus) {
+       return;
+     }
+
+     // Check if current state exists in transition map
+     if (!(currentStatus in allowedTransitions)) {
+       throw new BadRequestException(`Invalid current appointment status: ${currentStatus}`);
+     }
+
+     // Check if transition is allowed
+     const allowed = allowedTransitions[currentStatus];
+     if (!allowed.includes(newStatus)) {
+       throw new BadRequestException(
+         `Invalid state transition: cannot move from '${currentStatus}' to '${newStatus}'. ` +
+           `Allowed transitions: ${allowed.length > 0 ? allowed.join(', ') : 'none (terminal state)'}`,
+       );
+     }
+   }
       userAgent,
     });
     return saved;
