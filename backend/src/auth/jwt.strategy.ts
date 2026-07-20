@@ -10,10 +10,16 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
     private config: ConfigService,
     private authService: AuthService,
   ) {
+    const jwtSecret = config.get('JWT_SECRET');
+
+    if (!jwtSecret) {
+      throw new Error('JWT_SECRET environment variable is required for secure JWT authentication');
+    }
+
     super({
       jwtFromRequest: ExtractJwt.fromAuthHeaderAsBearerToken(),
       ignoreExpiration: false,
-      secretOrKey: config.get('JWT_SECRET') || 'change-me-in-production',
+      secretOrKey: jwtSecret,
     });
   }
 
