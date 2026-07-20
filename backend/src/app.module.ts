@@ -21,7 +21,7 @@ import { ClinicalReportingModule } from './clinical-reporting/clinical-reporting
       password: process.env.DB_PASSWORD || 'postgres',
       database: process.env.DB_NAME || 'healthcare_coordination',
       autoLoadEntities: true,
-      synchronize: process.env.NODE_ENV !== 'production',
+      synchronize: false,
       logging: process.env.NODE_ENV === 'development',
     }),
     AuthModule,
