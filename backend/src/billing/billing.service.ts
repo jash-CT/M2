@@ -16,7 +16,30 @@ export class BillingService {
     @InjectRepository(InsuranceEligibility)
     private eligibilityRepo: Repository<InsuranceEligibility>,
     private audit: AuditService,
-  ) {}
+  ) {
+     // Define allowed state transitions for claim status
+     this.ALLOWED_TRANSITIONS = new Map([
+       ['draft', ['submitted']],
+       ['submitted', ['approved', 'denied']],
+       ['approved', ['paid']],
+       // Terminal states: 'paid' and 'denied' have no outgoing transitions
+     ]);
+   }
+
+   private readonly ALLOWED_TRANSITIONS: Map<string, string[]>;
+
+   private validateStatusTransition(currentStatus: string, newStatus: string): void {
+     if (currentStatus === newStatus) {
+       return; // No-op transition is always valid
+     }
+
+     const allowedTargets = this.ALLOWED_TRANSITIONS.get(currentStatus) || [];
+     if (!allowedTargets.includes(newStatus)) {
+       throw new BadRequestException(
+         `Invalid status transition: '${currentStatus}' -> '${newStatus}'. Allowed transitions: ${allowedTargets.join(', ') || 'none'}`
+       );
+     }
+   }
 
   async createClaim(dto: CreateClaimDto, userId: string, ip: string, userAgent?: string) {
     const claim = this.claimRepo.create({
@@ -40,13 +63,27 @@ export class BillingService {
   async updateClaim(id: string, dto: UpdateClaimDto, userId: string, ip: string, userAgent?: string) {
     const claim = await this.claimRepo.findOne({ where: { id } });
     if (!claim) throw new NotFoundException('Claim not found');
-    Object.assign(claim, dto);
+
+     // Validate status transition if status is being updated
+     if (dto.status && claim.status) {
+       this.validateStatusTransition(claim.status, dto.status);
+     }
+
+     // Store old status for audit log
+     const oldStatus = claim.status;
+
+     Object.assign(claim, dto);
     const saved = await this.claimRepo.save(claim);
-    await this.audit.log({
+     await this.audit.log({
       userId,
       action: 'claim.update',
       resource: 'claim',
       resourceId: id,
+       metadata: { 
+         oldStatus: oldStatus, 
+         newStatus: saved.status,
+         ...(dto.status && oldStatus !== dto.status ? { statusChange: true } : {})
+       },
       ipAddress: ip,
       userAgent,
     });
